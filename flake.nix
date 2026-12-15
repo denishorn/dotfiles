@@ -18,6 +18,7 @@
         ./machine.nix 
 	./owner.nix
 	./configuration.nix
+	./keyboard.nix
 	home-manager.nixosModules.home-manager {
 	  home-manager = {
 	    useGlobalPkgs = true;

@@ -1,0 +1,141 @@
+/* Waterfox chrome: frosted glass Material You (colours from matugen). */
+@import url("matugen.css");
+@namespace html url("http://www.w3.org/1999/xhtml");
+
+:root {
+  --lwt-accent-color: transparent !important;
+  --lwt-accent-color-inactive: transparent !important;
+  --toolbox-background-color: transparent !important;
+  --toolbox-background-color-inactive: transparent !important;
+  --toolbar-background-color: transparent !important;
+  --chrome-content-separator-color: var(--mt-outline-variant) !important;
+
+  --tab-background-color-selected: var(--mt-accent-glass) !important;
+  --tab-background-color-hover: var(--mt-glass-high) !important;
+  --tab-selected-textcolor: var(--mt-on-surface) !important;
+
+  --toolbar-field-background-color: var(--mt-glass-container) !important;
+  --toolbar-field-background-color-focus: var(--mt-glass-high) !important;
+  --urlbar-box-bgcolor: var(--mt-glass-container) !important;
+  --urlbar-box-hover-bgcolor: var(--mt-glass-high) !important;
+
+  --sidebar-background-color: var(--mt-glass) !important;
+  --tabpanel-background-color: var(--mt-surface) !important;
+
+  --panel-background: var(--mt-glass-strong) !important;
+  --panel-background-color: var(--mt-glass-strong) !important;
+  --arrowpanel-background: var(--mt-glass-strong) !important;
+  --panel-color: var(--mt-on-surface) !important;
+  --arrowpanel-color: var(--mt-on-surface) !important;
+  --panel-border-color: var(--mt-outline-variant) !important;
+  --arrowpanel-border-color: var(--mt-outline-variant) !important;
+
+  --lwt-text-color: var(--mt-on-surface) !important;
+  --toolbar-color: var(--mt-on-surface) !important;
+  --toolbarbutton-hover-background: var(--mt-glass-high) !important;
+  --toolbarbutton-active-background: var(--mt-accent-glass) !important;
+}
+
+html|html,
+html|body {
+  background: transparent !important;
+  color: var(--mt-on-surface) !important;
+}
+
+/* Toolbox / toolbars */
+#navigator-toolbox {
+  background: var(--mt-glass) !important;
+  background-image: none !important;
+  appearance: none !important;
+  border-bottom: 1px solid var(--mt-outline-variant) !important;
+}
+#titlebar,
+#toolbar-menubar,
+#TabsToolbar,
+#nav-bar,
+#PersonalToolbar {
+  background: transparent !important;
+  background-image: none !important;
+  appearance: none !important;
+  color: var(--mt-on-surface) !important;
+  box-shadow: none !important;
+}
+
+/* URL bar as a Material pill */
+#urlbar-background,
+#searchbar {
+  background: var(--mt-glass-container) !important;
+  border: 1px solid var(--mt-outline-variant) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+#urlbar[focused="true"] > #urlbar-background,
+#urlbar[open] > #urlbar-background {
+  background: var(--mt-glass-strong) !important;
+  border-color: var(--mt-primary) !important;
+  box-shadow: 0 0 0 2px var(--mt-accent-glass) !important;
+}
+#urlbar,
+#searchbar {
+  color: var(--mt-on-surface) !important;
+}
+
+/* Vertical tab sidebar */
+#sidebar-container,
+#sidebar-box,
+#sidebar,
+html|sidebar-main,
+#vertical-tabs,
+#tabbrowser-tabs[orient="vertical"] {
+  background: var(--mt-glass) !important;
+  color: var(--mt-on-surface) !important;
+}
+#sidebar-box {
+  border-right: 1px solid var(--mt-outline-variant) !important;
+}
+#sidebar-header {
+  border-bottom: none !important;
+}
+html|sidebar-main:hover {
+  background: var(--mt-glass-strong) !important;
+}
+
+/* Vertical tabs */
+#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab {
+  border-radius: 10px !important;
+  margin: 2px 4px !important;
+}
+#tabbrowser-tabs .tabbrowser-tab .tab-background {
+  border-radius: 10px !important;
+  background: transparent !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:hover .tab-background {
+  background: var(--mt-glass-high) !important;
+}
+#tabbrowser-tabs .tabbrowser-tab[selected] .tab-background {
+  background: var(--mt-accent-glass) !important;
+  box-shadow: inset 2px 0 0 var(--mt-primary) !important;
+}
+.tabbrowser-tab .tab-label {
+  color: var(--mt-on-surface) !important;
+}
+
+/* Panels, menus and content backstop */
+menupopup,
+panel,
+#urlbar-results,
+.autocomplete-richlistbox,
+popupnotification {
+  --panel-background: var(--mt-glass-strong);
+  --panel-color: var(--mt-on-surface);
+  --panel-border-color: var(--mt-outline-variant);
+}
+#tabbrowser-tabpanels,
+#appcontent,
+.browserContainer {
+  background: var(--mt-surface) !important;
+}
+.browserContainer > findbar {
+  background: var(--mt-glass-strong) !important;
+  color: var(--mt-on-surface) !important;
+}

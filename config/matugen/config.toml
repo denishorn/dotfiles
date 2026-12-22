@@ -1,0 +1,36 @@
+[config]
+version_check = false
+caching = false
+prefer = "closest-to-fallback"
+fallback_color = "#cfbcff"
+
+[templates.hypr]
+input_path = "~/.config/matugen/templates/hypr-colors.lua"
+output_path = "~/.local/state/matugen/hypr/colors.lua"
+post_hook = "hyprctl reload >/dev/null 2>&1 || true"
+
+[templates.hyprpaper]
+input_path = "~/.config/matugen/templates/hyprpaper.conf"
+output_path = "~/.local/state/matugen/hyprpaper.conf"
+
+[templates.kitty]
+input_path = "~/.config/matugen/templates/kitty-colors.conf"
+output_path = "~/.local/state/matugen/kitty/colors.conf"
+post_hook = "pkill -SIGUSR1 kitty >/dev/null 2>&1 || true"
+
+[templates.wezterm]
+input_path = "~/.config/matugen/templates/wezterm-colors.lua"
+output_path = "~/.local/state/matugen/wezterm/colors.lua"
+
+[templates.browser]
+input_path = "~/.config/matugen/templates/browser-colors.css"
+output_path = "~/.local/state/matugen/browser/colors.css"
+
+[templates.base16]
+input_path = "~/.config/matugen/templates/base16.yaml"
+output_path = "~/.local/state/matugen/base16.yaml"
+
+[templates.helium]
+input_path = "~/.config/matugen/templates/helium-theme.json"
+output_path = "~/.local/state/matugen/helium-theme.json"
+post_hook = "if command -v helium >/dev/null 2>&1; then helium --refresh-platform-policy --no-startup-window >/dev/null 2>&1 || true; fi"

@@ -5,7 +5,7 @@ local config = wezterm.config_builder()
 config.enable_wayland = true
 config.front_end = "WebGpu"
 
--- Font
+-- Font (installed by Stylix)
 config.font = wezterm.font("JetBrainsMono Nerd Font")
 config.font_size = 13.0
 
@@ -22,11 +22,20 @@ config.window_padding = {
   bottom = 10,
 }
 
--- Color scheme & subtle background transparency
-config.color_scheme = "Catppuccin Mocha"
-config.window_background_opacity = 0.92
-
--- Disable audible bell
+-- Frosted glass: terminal background opacity + Hyprland blur.
+config.window_background_opacity = 0.82
 config.audible_bell = "Disabled"
+
+-- Colours are generated live by matugen and hot-reload alongside the config.
+local colors_path = "/home/denishorn/.local/state/matugen/wezterm/colors.lua"
+pcall(function()
+  local ok, theme = pcall(dofile, colors_path)
+  if ok and type(theme) == "table" then
+    config.colors = theme
+  end
+  if wezterm.add_to_config_reload_watch_list then
+    wezterm.add_to_config_reload_watch_list(colors_path)
+  end
+end)
 
 return config

@@ -1,3 +1,80 @@
-Run sudo nixos-rebuild switch --flake /etc/nixos#aurora to rebuild this machine. The aurora output stays available when the hostname changes. machine.nix preserves its filesystem identities; owner.nix is written by firstboot. The password hash remains outside the Nix store.
+# Aurora — dendritic NixOS dotfiles
 
-flake.lock pins the commit this system was installed from (1ae4637bd50f0282975a9f7bc2b11003be19d866). It follows the Aurora edge channel (the channel-edge branch of aurora-silicon/nixos-aurora), which moves only when the signed binary cache holds its outputs. To take the newest update: sudo aurora-update (the same as sudo nix flake update aurora --flake /etc/nixos, then sudo nixos-rebuild switch --flake /etc/nixos#aurora). Every rebuild refreshes the Stage 2 boot file in m1n1/ on the EFI partition: a new one is tried once and kept only after a good boot, and the previous one stays beside it. Nothing updates unattended.
+This repository follows the [Dendritic Pattern](https://github.com/mightyiam/dendritic):
+`flake.nix` is only an entry point. Everything under `modules/` is a top-level
+flake-parts module, auto-imported by `import-tree`. Lower-level NixOS and
+Home Manager modules live as values of two deferred-module options declared in
+`modules/options.nix`:
+
+- `nixos.modules` — NixOS modules (use `nixos.modules = { ... }: { ... };`)
+- `home.modules` — Home Manager modules (use `home.modules = { ... }: { ... };`)
+
+To add a feature, drop a new `.nix` file under `modules/`; no import list to
+edit. `packages/` holds `callPackage` derivations (Waterfox, Helium) and is
+intentionally outside the import-tree. `config/` holds native app configs that
+are linked out-of-store from the dotfiles checkout (`mkOutOfStoreSymlink`), so
+edits apply immediately without a rebuild.
+
+## Layout
+
+- `modules/host.nix` — builds `nixosConfigurations.aurora` from the Aurora
+  inputs plus `config.nixos.modules`
+- `modules/home-manager.nix` — Home Manager integration for `denishorn`
+- `modules/hardware.nix` — imports generated `hardware-configuration.nix`
+- `modules/machine.nix`, `owner.nix`, `keyboard.nix`, `system.nix`, `users.nix`,
+  `network.nix`, `shell.nix`, `desktop.nix`, `packages.nix`, `stylix.nix`
+- `modules/home/*.nix` — out-of-store config links, matugen + `theme-apply`,
+  browser profile setup, bash bootstrap
+- `packages/` — Waterfox and Helium binary releases (`waterfox` wrapper forces
+  the fixed riced profile; `helium` wrapper enables Wayland/Ozone)
+- `config/hypr/hyprland.lua` — Hyprland Lua config
+- `config/kitty/kitty.conf`, `config/wezterm/wezterm.lua` — shared terminal look
+- `config/matugen/` — matugen config and templates for runtime theming
+- `config/theme/base16.yaml` — matugen palette consumed by Stylix at build time
+- `wallpapers/default.png` — default wallpaper
+
+## Rebuild
+
+```sh
+sudo nixos-rebuild switch --flake ~/dotfiles#aurora
+```
+
+The `aurora` output stays available when the hostname changes. `machine.nix`
+preserves filesystem identities; `owner.nix` is owned by firstboot.
+
+## Theming
+
+- **Build-time (Stylix):** fonts, cursors, icons, GTK and Qt system settings are
+  generated from `wallpapers/default.png` and `config/theme/base16.yaml`
+  (produced by matugen from the same image so the palettes match).
+- **Runtime (matugen):** `theme-apply <wallpaper>` extracts a Material You
+  palette from any image and writes native configs to `~/.local/state/matugen/`:
+  Hyprland colours, hyprpaper config, kitty colours, wezterm colours and browser
+  CSS variables. Hyprland hot-reloads (config watcher + `hyprctl reload`), kitty
+  reloads on `SIGUSR1`, wezterm watches its colours file, hyprpaper is restarted
+  with the new wallpaper. Browsers pick up new CSS on next launch.
+- `theme-apply --restore` is run on Hyprland start and re-applies the last
+  wallpaper. Waterfox's `user.js` and `chrome/` live in `config/waterfox` and
+  are linked into its fixed profile (`~/.local/share/waterfox/profile`);
+  Helium's vertical-tabs/dark-mode prefs are merged into
+  `~/.config/net.imput.helium/Default/Preferences` by home activation, and its
+  `BrowserThemeColor` policy is symlinked from `~/.local/state/matugen/`.
+  Browsers pick up new colours on next launch (Helium also refreshes its
+  policy live).
+- To sync the build-time Stylix palette after changing the default wallpaper:
+
+  ```sh
+  theme-apply wallpapers/default.png
+  cp ~/.local/state/matugen/base16.yaml config/theme/base16.yaml
+  sudo nixos-rebuild switch --flake ~/dotfiles#aurora
+  ```
+
+## Updating Aurora
+
+The `aurora` input follows the `channel-testing` branch, which moves only when
+the signed binary cache holds its outputs. `sudo aurora-update` updates the
+flake input and rebuilds when using `/etc/nixos`; for this checkout run
+`nix flake update aurora` and then the rebuild command above. Every rebuild
+refreshes the Stage 2 boot file in `m1n1/` on the EFI partition; a new one is
+tried once and kept only after a good boot, and the previous one stays beside
+it. Nothing updates unattended.

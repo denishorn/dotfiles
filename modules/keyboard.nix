@@ -4,12 +4,17 @@ let
   capslockAsCtrl = {
     capslock = "leftcontrol";
   };
+  # Fn (Globe) emits KEY_FN; keyd turns a single press into KEY_COMPOSE,
+  # which XKB's grp:menu_toggle uses to switch the us/ru layout.
+  fnSwitchesLayout = {
+    fn = "compose";
+  };
 in
 {
   nixos.modules = { ... }: {
     services.xserver.xkb = {
       layout = "us,ru";
-      options = "grp:alt_shift_toggle,terminate:ctrl_alt_bksp";
+      options = "grp:menu_toggle,terminate:ctrl_alt_bksp";
     };
 
     # System-wide CapsLock -> Ctrl (full replacement) for all keyboards.
@@ -22,7 +27,7 @@ in
 
       keyboards.default = {
         ids = [ "*" ];
-        settings.main = capslockAsCtrl;
+        settings.main = capslockAsCtrl // fnSwitchesLayout;
       };
 
       keyboards.apple = {
@@ -31,7 +36,7 @@ in
           main = {
             leftmeta = "layer(mac_cmd)";
             rightmeta = "layer(mac_cmd)";
-          } // capslockAsCtrl;
+          } // capslockAsCtrl // fnSwitchesLayout;
 
           # Command layer: map Cmd+<key> to common Ctrl+<key> shortcuts.
           # Copy/paste/cut use Insert variants to avoid sending Ctrl+C (SIGINT) in terminals.

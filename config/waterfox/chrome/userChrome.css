@@ -42,6 +42,20 @@ html|body {
   color: var(--mt-on-surface) !important;
 }
 
+/* No close/minimize/maximize buttons in the titlebar. */
+#titlebar-buttonbox-container,
+#titlebar-buttonbox,
+.titlebar-buttonbox-container,
+#titlebar-min,
+#titlebar-max,
+#titlebar-close,
+#minimize-button,
+#maximize-button,
+#restore-button,
+#close-button {
+  display: none !important;
+}
+
 /* Toolbox / toolbars */
 #navigator-toolbox {
   background: var(--mt-glass) !important;
@@ -130,10 +144,20 @@ popupnotification {
   --panel-color: var(--mt-on-surface);
   --panel-border-color: var(--mt-outline-variant);
 }
+
+/* Page area: keep the rounded, clipped content box but leave the square
+   containers behind it transparent so the frosted window shows through the
+   corner cut-outs instead of opaque rectangular black corners. */
+#browser,
+#tabbrowser-tabbox,
 #tabbrowser-tabpanels,
-#appcontent,
+#appcontent {
+  background: transparent !important;
+}
 .browserContainer {
-  background: var(--mt-surface) !important;
+  background: transparent !important;
+  border-radius: var(--chrome-block-radius) !important;
+  overflow: clip !important;
 }
 .browserContainer > findbar {
   background: var(--mt-glass-strong) !important;

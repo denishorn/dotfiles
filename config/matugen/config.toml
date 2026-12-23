@@ -34,3 +34,7 @@ output_path = "~/.local/state/matugen/base16.yaml"
 input_path = "~/.config/matugen/templates/helium-theme.json"
 output_path = "~/.local/state/matugen/helium-theme.json"
 post_hook = "if command -v helium >/dev/null 2>&1; then helium --refresh-platform-policy --no-startup-window >/dev/null 2>&1 || true; fi"
+
+[templates.opencode]
+input_path = "~/.config/matugen/templates/opencode-theme.json"
+output_path = "~/.local/state/matugen/opencode/theme.json"

@@ -27,10 +27,11 @@
         lt = "eza --tree --icons --level=2";
       };
 
-      # Start Hyprland from the autologin TTY when no compositor is running.
+      # Auto-start Hyprland from the autologin VT when no compositor is running.
+      # This launches start-hyprland directly (manual launch mode, no UWSM).
       loginShellInit = ''
-        if [ -z "$WAYLAND_DISPLAY" ] && [ "$XDG_VTNR" = 1 ]; then
-          exec uwsm start -S hyprland-uwsm.desktop
+        if [ -z "$WAYLAND_DISPLAY" ] && [ -n "''${XDG_VTNR:-}" ]; then
+          exec start-hyprland
         fi
       '';
     };

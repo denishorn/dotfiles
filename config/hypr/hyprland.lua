@@ -56,6 +56,19 @@ local browser = "waterfox"
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
 ---------------------
+---- WORKSPACES -----
+---------------------
+
+-- Always exactly nine numbered workspaces (1..9), kept alive even when empty.
+for i = 1, 9 do
+  hl.workspace_rule({
+    workspace = tostring(i),
+    persistent = true,
+    animation = "slidevert",
+  })
+end
+
+---------------------
 ---- ENVIRONMENT -----
 ---------------------
 
@@ -84,7 +97,8 @@ hl.config({
     border_size = 2,
     resize_on_border = false,
     allow_tearing = false,
-    layout = "dwindle",
+    layout = "scrolling",
+    no_focus_fallback = true,
     col = {
       active_border = { colors = { rgb(colors.primary), rgb(colors.tertiary) }, angle = 45 },
       inactive_border = rgba(colors.outline_variant, "88"),
@@ -121,8 +135,17 @@ hl.config({
 
   animations = { enabled = true },
 
-  dwindle = {
-    preserve_split = true,
+  -- Niri-style scrollable columns.
+  scrolling = {
+    fullscreen_on_one_column = true,
+    column_width = 0.5,
+    focus_fit_method = 1,
+    follow_focus = 1,
+    follow_min_visible = 0.4,
+    explicit_column_widths = "0.333, 0.5, 0.667, 1.0",
+    direction = "right",
+    wrap_focus = false,
+    wrap_swapcol = false,
   },
 
   misc = {
@@ -132,14 +155,36 @@ hl.config({
 
   input = {
     kb_layout = "us,ru",
-    kb_options = "grp:alt_shift_toggle",
+    kb_options = "grp:menu_toggle",
     follow_mouse = 1,
     sensitivity = 0,
     touchpad = {
       natural_scroll = true,
+      disable_while_typing = true,
+      scroll_factor = 1.0,
+      tap_to_click = false,
+      tap_and_drag = false,
+      -- Clickfinger: 1 finger = left click, 2 fingers = right click,
+      -- 3 fingers = middle click (tap-to-click stays disabled).
+      clickfinger_behavior = true,
+      middle_button_emulation = false,
     },
   },
+
+  gestures = {
+    workspace_swipe_create_new = false,
+    workspace_swipe_forever = false,
+    workspace_swipe_invert = true,
+    -- m-relative navigation cycles through the nine persistent workspaces
+    -- (r-relative hits the boundary at workspace 1 with create_new = false).
+    workspace_swipe_use_r = false,
+  },
 })
+
+-- Three-finger vertical swipe changes workspace.
+hl.gesture({ fingers = 3, direction = "vertical", action = "workspace" })
+-- Three-finger horizontal swipe scrolls windows in the current workspace.
+hl.gesture({ fingers = 3, direction = "horizontal", action = "scroll_move" })
 
 hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
 hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1 } } })
@@ -162,32 +207,79 @@ hl.animation({ leaf = "layersOut", enabled = true, speed = 1.5, bezier = "quick"
 -----------------------
 
 local mainMod = "SUPER"
+local WORKSPACE_COUNT = 9
+
+local function adjacent_workspace(step)
+  local ws = hl.get_active_workspace()
+  local id = ws and ws.id
+  if type(id) ~= "number" then
+    return nil
+  end
+  return tostring(((id - 1 + step) % WORKSPACE_COUNT) + 1)
+end
+
+local function switch_workspace(step)
+  local target = adjacent_workspace(step)
+  if not target then
+    return { ok = true }
+  end
+  return hl.dispatch(hl.dsp.focus({ workspace = target }))
+end
+
+local function move_window_workspace(step)
+  local target = adjacent_workspace(step)
+  if not target then
+    return { ok = true }
+  end
+  return hl.dispatch(hl.dsp.window.move({ workspace = target }))
+end
+
+-- h/l: previous/next scrolling column
+local function focus_column(dir)
+  return function()
+    return hl.dispatch(hl.dsp.layout("focus " .. dir))
+  end
+end
+
+-- j/k: move within the current column; if there is no window above/below,
+-- switch to the neighbouring workspace (wrapping across 1..9).
+local function focus_vertical(dir, step)
+  return function()
+    local res = hl.dispatch(hl.dsp.layout("focus " .. dir))
+    if res and res.ok then
+      return res
+    end
+    return switch_workspace(step)
+  end
+end
 
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
-hl.bind(mainMod .. " + M", hl.dsp.exit())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
 
-hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "left" }))
-hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
-hl.bind(mainMod .. " + up", hl.dsp.focus({ direction = "up" }))
-hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "down" }))
+hl.bind(mainMod .. " + h", focus_column("l"))
+hl.bind(mainMod .. " + l", focus_column("r"))
+hl.bind(mainMod .. " + k", focus_vertical("u", -1))
+hl.bind(mainMod .. " + j", focus_vertical("d", 1))
 
-for i = 1, 10 do
-  local key = i % 10
-  hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = tostring(i) }))
-  hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = tostring(i) }))
+-- Move the focused window/column left/right along the scrolling tape.
+hl.bind(mainMod .. " + SHIFT + h", hl.dsp.layout("swapcol l"))
+hl.bind(mainMod .. " + SHIFT + l", hl.dsp.layout("swapcol r"))
+
+-- Move the focused window to the previous/next workspace (follows focus).
+hl.bind(mainMod .. " + SHIFT + k", function() return move_window_workspace(-1) end)
+hl.bind(mainMod .. " + SHIFT + j", function() return move_window_workspace(1) end)
+
+for i = 1, WORKSPACE_COUNT do
+  hl.bind(mainMod .. " + " .. i, hl.dsp.focus({ workspace = tostring(i) }))
+  hl.bind(mainMod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = tostring(i) }))
 end
 
-hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
-
-hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mainMod .. " + mouse_down", function() return switch_workspace(1) end)
+hl.bind(mainMod .. " + mouse_up", function() return switch_workspace(-1) end)
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
@@ -205,9 +297,11 @@ hl.window_rule({
   name = "waterfox-frosted-glass",
   match = { class = "^(waterfox)$" },
   opacity = "0.88 override 0.88 override 1.0 override",
+  -- Vertical tabs + Qwant new-tab page need a little more room than 0.5.
+  scrolling_width = 0.67,
 })
 hl.window_rule({
   name = "helium-frosted-glass",
   match = { class = "^(helium)$" },
-  opacity = "0.90 override 0.90 override 1.0 override",
+  opacity = "0.66 override 0.58 override 1.0 override",
 })

@@ -6,6 +6,7 @@
       ripgrep
       fzf
       eza
+      fastfetch
     ];
 
     programs.zoxide = {
@@ -25,12 +26,18 @@
         ll = "eza -lah --icons --group-directories-first";
         la = "eza -a --icons --group-directories-first";
         lt = "eza --tree --icons --level=2";
+        battery-status = "upower -i /org/freedesktop/UPower/devices/battery_macsmc_battery";
       };
 
-      # Auto-start Hyprland from the autologin VT when no compositor is running.
-      # This launches start-hyprland directly (manual launch mode, no UWSM).
+      # Auto-start Hyprland only on VT 1 (or VT 0 if reported) and only from
+      # an agetty `login` process. Display managers (plasmalogin) also run
+      # login shells through wayland-session, so the parent check prevents
+      # hijacking the KDE greeter/session; other VTs stay plain shells.
+      # This launches start-hyprland directly (manual mode, no UWSM).
       loginShellInit = ''
-        if [ -z "$WAYLAND_DISPLAY" ] && [ -n "''${XDG_VTNR:-}" ]; then
+        if [ -z "$WAYLAND_DISPLAY" ] \
+          && { [ "''${XDG_VTNR:-}" = "1" ] || [ "''${XDG_VTNR:-}" = "0" ]; } \
+          && [ "$(cat "/proc/$PPID/comm" 2>/dev/null)" = "login" ]; then
           exec start-hyprland
         fi
       '';

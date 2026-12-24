@@ -92,8 +92,8 @@ end)
 
 hl.config({
   general = {
-    gaps_in = 6,
-    gaps_out = 12,
+    gaps_in = 3,
+    gaps_out = 4,
     border_size = 2,
     resize_on_border = false,
     allow_tearing = false,
@@ -101,7 +101,7 @@ hl.config({
     no_focus_fallback = true,
     col = {
       active_border = { colors = { rgb(colors.primary), rgb(colors.tertiary) }, angle = 45 },
-      inactive_border = rgba(colors.outline_variant, "88"),
+      inactive_border = rgba(colors.outline_variant, "00"),
     },
   },
 
@@ -110,6 +110,8 @@ hl.config({
     rounding_power = 2,
     active_opacity = 1.0,
     inactive_opacity = 0.94,
+    dim_inactive = true,
+    dim_strength = 0.33,
 
     shadow = {
       enabled = true,
@@ -178,6 +180,12 @@ hl.config({
     -- m-relative navigation cycles through the nine persistent workspaces
     -- (r-relative hits the boundary at workspace 1 with create_new = false).
     workspace_swipe_use_r = false,
+    -- Keep snap-to-grid so horizontal touchpad swipes move between columns in
+    -- both directions; don't warp the pointer to the focused window afterward.
+    scrolling = {
+      move_snap_to_grid = true,
+      move_snap_cursor = false,
+    },
   },
 })
 
@@ -253,12 +261,39 @@ local function focus_vertical(dir, step)
   end
 end
 
+-- Toggle the focused tiled column between its current width and full workspace
+-- width by resizing the column itself, not through Hyprland's fullscreen/maximized
+-- state (which fades/hides the other windows on the workspace).
+local fullsizeRestore = {}
+
+local function toggle_fullsize()
+  local w = hl.get_active_window()
+  local col = w and w.layout and w.layout.column
+  if not col then
+    return { ok = true }
+  end
+
+  local previous = fullsizeRestore[w.address]
+  if previous then
+    fullsizeRestore[w.address] = nil
+    return hl.dispatch(hl.dsp.layout(string.format("colresize %.4f", previous)))
+  end
+
+  if col.width >= 0.999 then
+    return { ok = true }
+  end
+
+  fullsizeRestore[w.address] = col.width
+  return hl.dispatch(hl.dsp.layout("colresize 1.0"))
+end
+
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
+hl.bind(mainMod .. " + SHIFT + m", toggle_fullsize)
 
 hl.bind(mainMod .. " + h", focus_column("l"))
 hl.bind(mainMod .. " + l", focus_column("r"))
@@ -268,6 +303,10 @@ hl.bind(mainMod .. " + j", focus_vertical("d", 1))
 -- Move the focused window/column left/right along the scrolling tape.
 hl.bind(mainMod .. " + SHIFT + h", hl.dsp.layout("swapcol l"))
 hl.bind(mainMod .. " + SHIFT + l", hl.dsp.layout("swapcol r"))
+
+-- Resize the focused column in 5% steps (any width, not just presets).
+hl.bind(mainMod .. " + CTRL + h", hl.dsp.layout("colresize -0.05"), { repeating = true })
+hl.bind(mainMod .. " + CTRL + l", hl.dsp.layout("colresize +0.05"), { repeating = true })
 
 -- Move the focused window to the previous/next workspace (follows focus).
 hl.bind(mainMod .. " + SHIFT + k", function() return move_window_workspace(-1) end)
@@ -283,6 +322,8 @@ hl.bind(mainMod .. " + mouse_up", function() return switch_workspace(-1) end)
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd(home .. "/.config/hypr/scripts/brightness up"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(home .. "/.config/hypr/scripts/brightness down"), { locked = true, repeating = true })
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true, repeating = true })
@@ -297,11 +338,20 @@ hl.window_rule({
   name = "waterfox-frosted-glass",
   match = { class = "^(waterfox)$" },
   opacity = "0.88 override 0.88 override 1.0 override",
-  -- Vertical tabs + Qwant new-tab page need a little more room than 0.5.
+  -- Qwant's new-tab page clips content at 0.5; give Waterfox room by default.
+  -- Other windows keep the 0.5 default, so columns can have mixed widths.
   scrolling_width = 0.67,
 })
 hl.window_rule({
   name = "helium-frosted-glass",
   match = { class = "^(helium)$" },
   opacity = "0.66 override 0.58 override 1.0 override",
+})
+hl.window_rule({
+  name = "floating-soft-dim",
+  match = { float = true },
+  -- Hyprland has no per-window dim_strength; skip the 33% dim and use 15%
+  -- inactive transparency for floating windows instead.
+  no_dim = true,
+  opacity = "1.0 override 0.85 override 1.0 override",
 })

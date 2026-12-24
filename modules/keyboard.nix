@@ -36,6 +36,13 @@ in
           main = {
             leftmeta = "layer(mac_cmd)";
             rightmeta = "layer(mac_cmd)";
+
+            # Apple function-row media keys (the SPI keyboard reports F1..F12).
+            f1 = "brightnessdown";
+            f2 = "brightnessup";
+            f10 = "mute";
+            f11 = "volumedown";
+            f12 = "volumeup";
           } // capslockAsCtrl // fnSwitchesLayout;
 
           # Command layer: map Cmd+<key> to common Ctrl+<key> shortcuts.

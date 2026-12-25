@@ -3,7 +3,7 @@
 {
   nixos.modules = { lib, ... }: {
     aurora.desktop = "kde";
-    aurora.edge.enable = true;
+    aurora.edge.enable = false;
     system.stateVersion = "26.05";
     aurora.imageLayout = lib.mkForce {
       rootUUID = "8e3c084b-44d8-5293-a753-ae3288c9274b";

@@ -5,8 +5,8 @@
     aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
     nixpkgs.url = "nixpkgs/nixos-unstable";
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.11";
-      # inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "aurora/nixpkgs";
     };
     flake-parts = {
       url = "github:hercules-ci/flake-parts";

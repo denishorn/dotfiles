@@ -9,6 +9,12 @@
       fastfetch
     ];
 
+    environment.sessionVariables = {
+      EDITOR = "nvim";
+      VISUAL = "nvim";
+      FZF_DEFAULT_OPTS = "--delimiter=: --bind='enter:become($EDITOR {1} +{2})'";
+    };
+
     programs.zoxide = {
       enable = true;
       # Replaces `z` with a smarter `cd`.

@@ -49,6 +49,7 @@
       qt.enable = false;
       hyprland.enable = false;
       hyprpaper.enable = false;
+      river.enable = false;
       kitty.enable = false;
       wezterm.enable = false;
       firefox.enable = false;
